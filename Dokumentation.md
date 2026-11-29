@@ -35,11 +35,34 @@ Sätt privata `MYSQL_PASSWORD` och `MYSQL_ROOT_PASSWORD` i lokal `.env` (inte i 
 docker compose up --build -d
 docker compose ps
 docker compose logs api
+docker compose down
 ```
 
 API är `http://localhost:5000`; MySQL från värddatorn on `localhost:3307`. Om port 5000 eller 3307 redan används, Compose kan inte binda porten. Kontrollera `docker compose ps` och välj/stoppa processen som äger porten, eller ändra vänstersidan i Compose-portmappningen.
 
+### Codex help
+
+Layer 1 Step 1:The port change
+
+We had an conflict were in the data serialization language (yaml) we had 3306:3306. The change allows windows/host port mapping localhost:3307 so docker can publish its MySQL container on that port. Establishing that the database isn't only accessible inside Docker. Eventually i had to do this manualy
+
+Step 2 DTOs :
+This tells c# that this type belongs to the DTO(Data Transfer Object)
+We swappaed email into username, a more viable option in a interface environment.
+"Username or email" which is a commonly used interface but not necessarily restricted too that environment. // observation over a potential improvement , more inspection needed before implementation.
+
+Step 3 Authendpoints :
+The login parameter Email changes too Username instead, the endpoint reads Username instead of Email now.
+
+
+
+
+
 ## Endpoints
+
+Using the http://localhost:5001
+to test out the different API endpoints
+locally running API
 
 | Metod | URL | Behörighet |
 |---|---|---|
@@ -96,3 +119,28 @@ Alla tider lagras och jämförs i UTC. Sessionscookien är HttpOnly och 30 minut
 
 
 Confirmed the root cause: the project has a UserSecretsId, and a local User Secret defines ConnectionStrings:AuctionDatabase with port 3306. In Development, User Secrets override appsettings.Development.json, so the JSON file’s 3307 value never took effect. I’ll update the local secret to use 3307, remove the password-bearing Development JSON from the project, and correct the setup instructions; the Compose connection remains as-is.
+
+
+Recording potential improvements //
+Usernsame and email options for the login DTOs. Observation over a potential improvement , more inspection needed before implementation.
+Now the endpoint just reads Username, Password.
+
+1. the 254 in username is oddly specific and quite large number for a username. Change that into a smaller amount. Before implementation look up the required assigment points and rules.
+2. A message explitly naming whats missing in the login data provided.
+As of now it returns a generic message for all validation failures.
+example:
+  return Results.BadRequest(new { message = "Username is required." });
+
+if (string.IsNullOrEmpty(data.Password))
+    return Results.BadRequest(new { message = "Password is required." });
+
+if (data.Username.Length > 254)
+    return Results.BadRequest(new { message = "Username is too long." });
+
+if (data.Password.Length > 128)
+    return Results.BadRequest(new { message = "Password is too long." });
+
+
+2. AuthEndPoints
+Now the endpoint just reads Username, Password.
+Improvment would be to use both Username or Email. Obeservation needed

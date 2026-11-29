@@ -1,0 +1,169 @@
+SIMPLE AUCTIONS
+Implemented Requirements and Change Summary
+Updated: 2026-11-29
+
+OVERVIEW
+This file summarizes the auction requirements discussed and the changes implemented in the Simple Auctions API project.
+The project is a .NET 10 Minimal API using MySQL through MySqlConnector and cookie-based ASP.NET Core sessions.
+
+1. AUCTION REQUIREMENTS AND IMPLEMENTATION
+
+1) Sign in with username and password, and sign out
+   Implemented:
+   - User registration now accepts a username, email, and password.
+   - Passwords are stored as ASP.NET Core PasswordHasher hashes.
+   - Login accepts a username and password and creates a session.
+   - Existing accounts whose username is NULL can still log in using their email address.
+   - Session status can be checked, and logout clears the session and cookie.
+   Endpoints:
+   - POST   /api/auth/login
+   - GET    /api/auth/login
+   - DELETE /api/auth/login
+   - POST   /api/users (registration)
+
+2) List active auctions and sort by relevant factors
+   Implemented:
+   - Auction listing supports sorting by ending time, creation order, starting price, and status.
+   - Auction status is calculated from start/end times in UTC, unless the auction has been cancelled.
+   Endpoint:
+   - GET /api/auctions?sort=ending
+   Sort values: ending, newest, price_asc, price_desc, status.
+
+3) View a single auction and its bid history
+   Implemented:
+   - Auction details include description, category, starting price, start/end times, status,
+     current price, bid history, and winner ID when the auction has ended.
+   - Bid history is ordered from highest amount down; newest bid wins ties.
+   Endpoints:
+   - GET /api/auctions/{id}
+   - GET /api/auctions/{id}/bids
+
+4) Filter auctions by category and/or status
+   Implemented:
+   - Listing accepts category and status query parameters.
+   - Supported statuses: active, scheduled, ended, cancelled.
+   Endpoint:
+   - GET /api/auctions?category=Music&status=active
+
+5) Create auctions with description, starting price, and end time
+   Implemented:
+   - Signed-in users can create auctions with a name, description, category, starting price,
+     start time, and end time.
+   - Input is checked for required fields, supported lengths, valid prices, and chronological times.
+   Endpoint:
+   - POST /api/auctions
+
+6) See own auctions, including scheduled and ended auctions with or without bids
+   Implemented:
+   - The seller ID is stored on each auction.
+   - The user's auction list includes their scheduled, active, ended, and cancelled auctions.
+   Endpoint:
+   - GET /api/auctions/mine (sign-in required)
+
+7) Place bids as a signed-in user
+   Implemented:
+   - The bidder ID is taken from the signed-in session.
+   - Bids are accepted only while an auction is active.
+   - A bid must be positive, have at most two decimal places, and exceed the starting price
+     or current highest bid.
+   Endpoint:
+   - POST /api/auctions/{id}/bids (sign-in required)
+
+8) Show whether an auction is active or ended and who won
+   Implemented:
+   - Status is derived using UTC start/end times and the cancellation flag.
+   - The highest bid is shown as winner after an auction ends, if any bid exists.
+   - An ended auction without bids has no winner.
+   - Current price falls back to starting price when there are no bids.
+
+9) See auctions the user has bid on, including after they end
+   Implemented:
+   - A user's auction list is selected from their bid records and includes ended auctions.
+   Endpoint:
+   - GET /api/auctions/bid-on (sign-in required)
+
+10) Admin-only action, such as cancelling an auction
+    Implemented:
+    - Users have an is_admin database flag.
+    - Only a signed-in user whose database record has is_admin=true can cancel an auction.
+    - Public registration cannot set the admin flag.
+    Endpoint:
+    - POST /api/auctions/{id}/cancel (admin required)
+
+2. DATABASE AND DATA MODEL CHANGES
+
+- Users: added username and is_admin.
+- Auctions: added description, category, start_price, start_time, and status.
+- Existing auction and user data is retained when the schema upgrade is run.
+- Old users receive a NULL username and can continue to sign in using their email.
+- The SQL upgrade is in Database/script.sql.
+- MySQL Docker initialization scripts run only when the data volume is first created.
+  For an existing Docker volume, run Database/script.sql manually against the database.
+  Do not remove the volume just to apply the schema update because that deletes its data.
+- To grant admin rights, connect as a database administrator and run, changing the username:
+  UPDATE users SET is_admin = TRUE WHERE username = 'admin';
+
+3. CODE AREAS UPDATED
+
+- DTOs/CreateAuctionDto.cs: auction creation fields.
+- DTOs/CreateUserDto.cs and DTOs/LoginDto.cs: username-based account inputs.
+- Models/Auction.cs and Models/User.cs: expanded auction and user properties.
+- Repositories/AuctionRepository.cs: listing, filters, sorting, user lists, create and cancel.
+- Repositories/BidRepository.cs and Rules/BidRules.cs: active-auction checks and bid amount rules.
+- Repositories/UserRepository.cs: login lookup and admin/username mapping.
+- Endpoints/AuctionEndpoints.cs: auction routes and admin cancellation.
+- Endpoints/AuthEndpoints.cs: session login, session check, and logout.
+- Endpoints/UserEndpoints.cs: registration and own-user profile access.
+- Database/script.sql: initial schema and non-destructive upgrade for existing databases.
+- Dokumentation.md: requirements mapping, endpoint descriptions, examples, and setup notes.
+
+4. VALIDATION AND BUILD
+
+- `dotnet build --no-restore` succeeded after the implementation.
+- Result: 0 warnings and 0 errors.
+- A live API-to-MySQL integration run was not performed as part of that check.
+
+5. API REQUEST EXAMPLES
+
+Register a user:
+POST /api/users
+{
+  "username": "alex",
+  "email": "alex@example.test",
+  "password": "DemoPassword123!"
+}
+
+Sign in:
+POST /api/auth/login
+{
+  "username": "alex",
+  "password": "DemoPassword123!"
+}
+
+Create an auction (keep the session cookie from sign-in):
+POST /api/auctions
+{
+  "name": "Vintage synthesizer",
+  "description": "Working condition with minor signs of use.",
+  "category": "Music",
+  "startPrice": 100.00,
+  "startTime": "2030-01-01T12:00:00Z",
+  "endTime": "2030-01-08T12:00:00Z"
+}
+
+Place a bid:
+POST /api/auctions/1/bids
+{
+  "amount": 125.00
+}
+
+6. IMPORTANT IMPLEMENTATION NOTES
+
+- All auction and bid time comparisons use UTC.
+- Session cookies are HttpOnly, and sessions currently use in-memory storage.
+- In-memory sessions are cleared when the API process restarts.
+- The admin flag must be set by a database administrator.
+- For a production service, persistent session storage, CSRF protection, and login rate limiting
+  should be considered.
+
+For more detail, see Dokumentation.md in the project.
