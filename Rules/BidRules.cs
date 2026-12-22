@@ -14,3 +14,4 @@ public static class BidRules
         return null;
     }
 }
+// The mutation on the (amount < minimum) to see if it did the rigth catch from the testing environment. 
