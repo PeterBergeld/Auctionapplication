@@ -5,7 +5,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>simple-auctions-local-development</UserSecretsId>
   </PropertyGroup>
+    <ItemGroup>
+      <PackageReference Include="MySqlConnector" Version="3.0.0" />
+  </ItemGroup>
+  
   <ItemGroup>
-    <PackageReference Include="MySqlConnector" Version="3.0.0" />
+      <Compile Remove="tests/**/*.cs" />
+      <Content Remove="tests/**" />
+      <None Remove="tests/**" />
   </ItemGroup>
 </Project>
