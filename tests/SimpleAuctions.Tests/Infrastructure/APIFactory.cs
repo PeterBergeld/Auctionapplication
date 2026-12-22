@@ -1,7 +1,7 @@
-using Microsoft.AspNetCore.Mvc.Testing;
+// //using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace SimpleAuctions.Tests.Infrastructure;
+// namespace SimpleAuctions.Tests.Infrastructure;
 
-public class ApiFactory : WebApplicationFactory<Program>
-{
-}
+// public class ApiFactory : WebApplicationFactory<Program>
+// {
+// }
