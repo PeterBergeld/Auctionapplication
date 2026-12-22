@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SimpleAuctions.Rules;
 
 public static class BidRules
@@ -8,7 +10,7 @@ public static class BidRules
         if (decimal.Round(amount, 2) != amount)
             return "Amount must have at most two decimal places.";
         decimal minimum = highestAmount ?? startPrice;
-        if (amount <= minimum) return $"Amount must be greater than the current price ({minimum:0.00}).";
+        if (amount <= minimum) return $"Amount must be greater than the current price ({minimum.ToString("0.00", CultureInfo.InvariantCulture)}).";
         return null;
     }
 }
